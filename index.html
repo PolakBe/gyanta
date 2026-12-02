@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gyantakalkulátor</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow"><span aria-hidden="true">◈</span> KOMPOZIT MŰHELY</p>
+    <h1>Gyantakalkulátor</h1>
+    <p>Tervezd meg az anyagszükségletet és a kikeverési adagokat.</p>
+  </header>
+
+  <fieldset class="switch" id="view">
+    <legend>Számítás típusa</legend>
+    <label><input type="radio" name="view" value="mix" checked> A + B keverés</label>
+    <label><input type="radio" name="view" value="lam"> Rétegrend és segédanyagok</label>
+  </fieldset>
+
+  <section class="card" id="laminate" hidden>
+    <h2>Rétegrend</h2>
+    <p>A gyanta/szál arány tömegarány: <strong>60% = 60 g bekevert A+B / 100 g száraz szál</strong>. Az anyagválasztó infúziós kiinduló becslést ad, nem A:B keverési arányt. A terület egy rétegre értendő.</p>
+    <div id="layers"></div>
+    <button type="button" id="add-layer">+ Rétegrend sor</button>
+    <figure class="stack">
+      <figcaption><strong>Robbantott rétegnézet</strong><span>Az első sor felül van. A nézet nem méretarányos.</span></figcaption>
+      <div id="stack-art"></div>
+      <ol id="stack-key"></ol>
+    </figure>
+
+    <h2>Segédanyagok</h2>
+    <p>A letépőszövet előtöltött becslése <strong>80 g/m²</strong>. Saját anyaghoz add meg a gyártói vagy mért többletigényt. Ha hálóval együtt megadott értéket használsz, ne add hozzá külön is a letépőszövetet.</p>
+    <div id="supplies"></div>
+    <label>Anyag hozzáadása
+      <select id="supply-type">
+        <option value="peel">Letépőszövet (m²)</option>
+        <option value="easyflow">Gyantavezető háló · EasyFlow (m²)</option>
+        <option value="fm100">Gyantavezető háló · FM100 (m²)</option>
+        <option value="combined">PP180 + FM100 együtt (m²)</option>
+        <option value="hose">Cső (m)</option>
+        <option value="area">Egyéb felületi anyag (m²)</option>
+        <option value="length">Egyéb hosszmenti anyag (m)</option>
+      </select>
+    </label>
+    <button type="button" id="add-supply">+ Segédanyag</button>
+    <details>
+      <summary>Források és számítási alapok</summary>
+      <ul>
+        <li><a href="https://www.easycomposites.co.uk/knitted-resin-infusion-mesh">EasyFlow háló</a>: gyártói GYIK szerint jellemzően 600 g/m² (±100 g/m² a vákuumtól függően).</li>
+        <li><a href="https://www.easycomposites.co.uk/fm100-resin-infusion-mesh">FM100 háló</a>: gyártói GYIK szerint 700 g/m². A hálóértékek nem érvényesek minden termékre.</li>
+        <li><strong>Szálpresetek:</strong> 50 térfogat% szállal és 1,10 g/ml bekevert epoxival számolt becslések. Feltételezett szál­sűrűségek (g/cm³): szénszál 1,80; aramid 1,44; E-üvegszál 2,55. Képlet: gyanta/szál tömeg% = 100 × (gyantasűrűség / szálsűrűség) × (1 − száltérfogati hányad) / száltérfogati hányad. Szövés, tömörítés és technológia szerint módosítsd.</li>
+        <li><a href="https://www.easycomposites.co.uk/pp180-peel-ply">PP180 letépőszövet</a>: a gyártó 85 g/m² <em>száraz</em> tömeget ad meg. Ebből, 1,14 g/cm³ nylon-, 1,10 g/ml epoxisűrűséggel és feltételezett 50 térfogat% szállal kb. 82 g/m² adódik; a kerekített 80 g/m² tervezési becslés, nem mért gyártói érték.</li>
+        <li>Az Easy Composites <a href="https://www.easycomposites.co.uk/learning/beginners-guide-to-carbon-fibre-resin-infusion">infúziós útmutatója</a> a saját PP180 + FM100 rétegéhez <strong>együtt 700 g/m²</strong>-t használ. Ha ezt követed és a felületük azonos, csak egy 700 g/m²-es sort vegyél fel.</li>
+        <li><a href="https://www.easycomposites.co.uk/6mm-pvc-vacuum-hose">Csőpélda: 6 mm belső átmérő</a>. Teljesen megtelt kör keresztmetszetű csőre kb. 28,27 ml/m. Csak a várhatóan megtelő hosszt add meg, a gyanta tömegéhez a bekevert gyanta sűrűségével számolunk.</li>
+      </ul>
+    </details>
+
+    <div class="fields">
+      <label id="density-field" hidden>Bekeverve: sűrűség (g/ml)<input id="density" inputmode="decimal" placeholder="Gyártói adatlap"></label>
+      <label>Ráhagyás (%)<input id="margin" inputmode="decimal" value="0"></label>
+    </div>
+    <div id="lam-result" class="result" aria-live="polite"></div>
+  </section>
+
+  <section class="card">
+    <h2>Keverési arány <small>A : B</small></h2>
+    <p>A gyártói adatlap szerinti arányt add meg. Tömeg- és térfogatarány nem helyettesíti egymást.</p>
+    <div class="fields">
+      <label>Arány alapja<select id="basis"><option value="g">Tömeg (g)</option><option value="ml">Térfogat (ml)</option></select></label>
+      <label>A · gyanta (rész)<input id="a" inputmode="decimal" value="100"></label>
+      <label>B · edző (rész)<input id="b" inputmode="decimal" placeholder="Adatlap szerint"></label>
+    </div>
+    <div id="manual">
+      <div class="fields">
+        <label>Ismert mennyiség<select id="mix-mode"><option value="total">Összmennyiség (A + B)</option><option value="a">A · gyanta</option><option value="b">B · edző</option></select></label>
+        <label><span id="amount-label">Mennyiség (g)</span><input id="amount" inputmode="decimal"></label>
+      </div>
+    </div>
+    <div id="mix-result" class="result" aria-live="polite"></div>
+  </section>
+
+  <section class="card">
+    <h2>Tervezett keverési körök</h2>
+    <div class="fields">
+      <label>Felosztás módja<select id="batch-mode"><option value="max">Max. mennyiség körönként</option><option value="count">Körök száma</option></select></label>
+      <label><span id="batch-label">Max. adag (g)</span><input id="batch-value" inputmode="decimal"></label>
+    </div>
+    <div id="batch-result" class="result" aria-live="polite"></div>
+    <p class="note"><strong>Melegedési kockázat:</strong> ez csak számtani felosztás, nem biztonsági határ. Kövesd a gyártó adagméretre, edényre, hőmérsékletre és fazékidőre vonatkozó előírásait. Infúziónál előre tervezd meg az adagváltást, hogy ne jusson levegő a rendszerbe.</p>
+  </section>
+
+  <section class="card" id="mix-log">
+    <h2>Keverési napló</h2>
+    <p>A ténylegesen kikevert adagokat rögzítsd. A napló ebben a böngészőben marad, másik eszközre nem szinkronizálódik.</p>
+    <form id="log-form">
+      <div class="fields">
+        <label><span id="log-a-label">Kikevert A (g)</span>
+          <input id="log-a" inputmode="decimal" autocomplete="off" aria-describedby="log-basis">
+        </label>
+        <label><span id="log-b-label">Kikevert B (g)</span>
+          <input id="log-b" inputmode="decimal" autocomplete="off" aria-describedby="log-basis">
+        </label>
+        <label><span id="log-total-label">Kikevert összmennyiség (g)</span>
+          <input id="log-total" inputmode="decimal" autocomplete="off" aria-describedby="log-basis">
+        </label>
+      </div>
+      <p id="log-basis"></p>
+      <div id="log-preview" class="result"></div>
+      <div class="log-actions">
+        <button type="submit">+ Adag rögzítése</button>
+        <button type="button" class="remove" id="log-reset" disabled>Új napló</button>
+      </div>
+    </form>
+    <div class="log-export-fields">
+      <label>Exportfájl neve (opcionális)
+        <input id="log-filename" type="text" maxlength="100" placeholder="Pl. Bal oldali fedél – 1. próba">
+      </label>
+      <button type="button" class="secondary" id="log-export" disabled>Excelhez mentés (.csv)</button>
+    </div>
+    <p id="log-status" role="status"></p>
+    <div id="log-summary" class="result" aria-live="polite"></div>
+    <h3>Hátralévő keverés</h3>
+    <div id="log-remaining" class="result" aria-live="polite"></div>
+    <div id="log-table-wrap" class="table-wrap" role="region" aria-label="Keverési napló táblázata" tabindex="0" hidden>
+      <table>
+        <thead><tr>
+          <th scope="col">Időpont</th><th scope="col">Mód</th><th scope="col">A</th>
+          <th scope="col">B</th><th scope="col">Összesen</th><th scope="col">Művelet</th>
+        </tr></thead>
+        <tbody id="log-rows"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+</body>
+</html>
